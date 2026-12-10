@@ -16,7 +16,7 @@ Choosing DHIs is to reduce the number of active CVE's on running images.
 ### Get the source code
 
 ``` bash
-git pull git@github.com:mnz88f/dt-docker.git
+git clone git@github.com:mnz88f/dt-docker.git
 ```
 
 ### Modify Caddyfile
