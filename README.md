@@ -66,7 +66,7 @@ This places the theme in `wordpress/themes`. You may also download plugins and p
 
 Then build the image at `wordpress/Dockerfile`. The easiest way is to go to the root folder and run `docker compose build wordpress`.
 
-To update wordpress in the future, use a different image in place of `7.1.5-debian-php8.5-fpm` in the Dockerfile (2 occurrences).
+To update wordpress in the future, use a different image in place of `7.1.5-debian-php8.5-fpm` in the Dockerfile (2 occurrences), or update from the Wordpress admin console.
 
 ## Prepare the RustFS bucket
 
@@ -89,7 +89,7 @@ Once this is done and you have Disciple Tools open, go back to the admin console
 * Secret Key: <RUSTFS_SECRET_KEY>
 * Region: default
 * Bucket: dt-bucket (or whatever name you used)
-* Endpoint: https://<site domain or ip>:9000
+* Endpoint: https://\<site domain or ip\>:9000
 * Path-style endpoint: true
 
 Save the connection and test it. If it worked, great! If not, most often the tricky part has seemed to be the tls certificates, and making sure Wordpress (php) can send requests to the endpoint without a certificate error. I believe that the endpoint needs to be accessible both the the Wordpress service (for upload, delete, etc), as well as from the client browser (for viewing images), so an internal (ie localhost or docker) hostname can't be used here.
