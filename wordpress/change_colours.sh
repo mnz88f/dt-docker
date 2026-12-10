@@ -1,8 +1,8 @@
 #!/bin/bash
 
 if [ "$1" = "deploy" ]; then
-    docker cp $0 wordpress:/change_colours.sh
-    docker exec wordpress bash /change_colours.sh
+    docker cp $0 dt-wordpress:/change_colours.sh
+    docker exec dt-wordpress bash /change_colours.sh
 else
     if [ -d "/var/www/html/wp-content" ]; then
 		cd /var/www/html/wp-content

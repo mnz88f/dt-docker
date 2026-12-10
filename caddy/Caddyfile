@@ -1,0 +1,19 @@
+{
+	auto_https disable_certs
+	default_sni localhost
+}
+
+localhost:443 {
+	tls /certs/server.crt /certs/server.key
+	reverse_proxy nginx:80
+}
+
+localhost:9000 {
+	tls /certs/server.crt /certs/server.key
+	reverse_proxy rustfs:9000
+}
+
+localhost:9001 {
+	tls /certs/server.crt /certs/server.key
+	reverse_proxy rustfs:9001
+}

@@ -2,9 +2,14 @@
 *.deb
 *.crt
 *.key
-vol_backup
-mysql/*/*.sql
-mysql/*/*.sql.gz
+*.sql
+*.sql.gz
 *.zip
 mysql/mysql-init-archive
 caddy/conf/Caddyfile
+backups
+wordpress/themes
+wordpress/plugins
+wordpress/ca-certificates
+rustfs/data
+rustfs/logs

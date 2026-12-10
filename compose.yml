@@ -1,86 +1,111 @@
 services:
-    caddy:
-        image: caddy:2
-        container_name: caddy
-        ports:
-            - "80:80"
-            - "443:443"
-            - "9000:9000"
-            - "9001:9001"
-        volumes:
-            - ./caddy/conf:/etc/caddy
-            - caddy_data:/data
-            - caddy_config:/config
-    wordpress:
-        container_name: wordpress
-        image: wordpress:6.9.0
-        depends_on:
-            db:
-                condition: service_healthy
-        ports:
-            - 127.0.0.1:8080:80
-        environment:
-            WORDPRESS_DB_HOST: db
-            WORDPRESS_DB_USER: ${WORDPRESS_DB_USER}
-            WORDPRESS_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD}
-            WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME}
-            WORDPRESS_DEBUG: ${WORDPRESS_DEBUG}
-        command: >
-            sh -c "update-ca-certificates && docker-entrypoint.sh apache2-foreground"
-        volumes:
-            - wordpress:/var/www/html
-            - ./wordpress/certs:/usr/local/share/ca-certificates
-            # - ./wordpress/themes:/var/www/html/wp-content/themes
-    db:
-        container_name: mysql
-        image: mysql:8.0
-        environment:
-            MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-        ports:
-            - 127.0.0.1:3306:3306
-        volumes:
-            - ./mysql/mysql-init:/docker-entrypoint-initdb.d
-            - mysql-dbs:/var/lib/mysql
-            - ./mysql/my.cnf:/etc/my.cnf
-        healthcheck:
-            test:
-                [
-                    "CMD",
-                    "mysqladmin",
-                    "ping",
-                    "-h",
-                    "localhost",
-                    "-u",
-                    "root",
-                    "-p$MYSQL_ROOT_PASSWORD",
-                ]
-            interval: 10s
-            timeout: 5s
-            retries: 5
-            start_period: 30s
-    minio:
-        container_name: minio
-        image: quay.io/minio/minio
-        depends_on:
-            wordpress:
-                condition: service_started
-        tty: true
-        volumes:
-            - minio:/data
-            - ./minio/certs:/certs
-        environment:
-            - MINIO_CONFIG_ENV_FILE=/mnt/minio/config
-            - MINIO_ROOT_USER=${MINIO_ROOT_USER}
-            - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
-            - MINIO_BUCKET_NAME=${MINIO_BUCKET_NAME}
-            - MINIO_REGION=${MINIO_REGION}
-            - MINIO_PUBLIC_DOMAIN=${MINIO_PUBLIC_DOMAIN}
-        command: minio server /data --console-address :9001
+  caddy:
+    image: dhi.io/caddy:2
+    container_name: dt-caddy
+    ports:
+      - 80:80
+      - 443:443
+      - 443:443/udp
+      - 9000:9000
+      - 9001:9001
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      - ./certs:/certs:ro
+      - caddy_data:/data
+      - caddy_config:/config
 
-networks: {}
+  db:
+    image: dhi.io/mysql:8.4
+    container_name: dt-db
+    command: mysqld
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME}
+      WORDPRESS_DB_USER: ${WORDPRESS_DB_USER}
+      WORDPRESS_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD}
+    # ports:
+    #   - 127.0.0.1:3307:3306 # Use to connect to db locally (or over ssh)
+    volumes:
+      - ./mysql/mysql-init:/docker-entrypoint-initdb.d
+      - ./mysql/my.cnf:/etc/my.cnf
+      - mysql-dbs:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p$MYSQL_ROOT_PASSWORD",]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  db-init:
+    image: dhi.io/mysql:8.4
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME}
+      WORDPRESS_DB_USER: ${WORDPRESS_DB_USER}
+      WORDPRESS_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD}
+    command: >
+      bash -c "mysql -h db -uroot -p"$MYSQL_ROOT_PASSWORD" <<EOF
+        CREATE DATABASE IF NOT EXISTS $WORDPRESS_DB_NAME;
+        CREATE USER IF NOT EXISTS '$WORDPRESS_DB_USER'@'%' IDENTIFIED BY '$WORDPRESS_DB_PASSWORD';
+        GRANT ALL PRIVILEGES ON $WORDPRESS_DB_NAME.* TO '$WORDPRESS_DB_USER'@'%';
+        FLUSH PRIVILEGES;
+      EOF"
+    restart: "no"
+
+  wordpress:
+    # image: dhi.io/wordpress:7.1.5-debian-php8.5-fpm
+    image: dt-wordpress:7.1.5-debian-php8.5-fpm
+    build: ./wordpress
+    container_name: dt-wordpress
+    volumes:
+      - wordpress-data:/var/www/html
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME}
+      WORDPRESS_DB_USER: ${WORDPRESS_DB_USER}
+      WORDPRESS_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD}
+      WORDPRESS_DEBUG: ${WORDPRESS_DEBUG}
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+
+  nginx:
+    image: dhi.io/nginx:1
+    volumes:
+      - wordpress-data:/var/www/html:ro
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - wordpress
+
+  rustfs_perms:
+    image: alpine
+    user: root
+    volumes:
+      - ./rustfs:/fix_path
+    command: chown -R 10001:10001 /fix_path
+
+  rustfs:
+    image: rustfs/rustfs:latest
+    container_name: dt-rustfs
+    depends_on:
+      rustfs_perms:
+        condition: service_completed_successfully
+    volumes:
+      - ./rustfs/data:/data
+      - ./rustfs/logs:/var/log/rustfs/
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_OBS_LOGGER_LEVEL: error
+      RUSTFS_OBS_LOG_DIRECTORY: "/var/log/rustfs/"
+
 volumes:
-    wordpress:
-    mysql-dbs:
-    minio:
-    caddy_data:
-    caddy_config:
+  wordpress-data:
+  mysql-dbs:
+  caddy_data:
+  caddy_config:
