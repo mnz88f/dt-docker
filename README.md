@@ -11,6 +11,8 @@ In addition to RustFS from DockerHub (https://hub.docker.com/r/rustfs/rustfs)
 
 Choosing DHIs is to reduce the number of active CVE's on running images. 
 
+In order to use images from `dhi.io` you need to create an account from the website, and then use `docker login dhi.io` to log-in.
+
 ## How to Install
 
 ### Get the source code
