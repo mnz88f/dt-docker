@@ -129,3 +129,14 @@ Then run the following, modifying bucket names as needed:
 rclone sync minio:dt-bucket rustfs:dt-bucket
 ```
 
+## Creating Backups
+
+Two Docker Compose services (`mysql-backup` and `rclone`) have the profile "backup" and are for creating backups of the database and RustFS s3 storage. Rather than starting these services directly, use the `backup.sh` script to generate backups.
+
+The script keeps up to 14 backups per month (adjusted using KEEP_LAST variable in the script), plus the most recent backup every month (indefinitely). The script is simple and doesn't do anything special regarding a full disk or things that may cause a failure. It prints logs to stdout. Backups are stored in `backups/db` and `backups/s3`.
+
+The script should be run daily, using cron. To run daily at 4am, edit your crontab using `crontab -e`:
+
+```
+0 4 * * * /path/to/your/backup.sh
+```
