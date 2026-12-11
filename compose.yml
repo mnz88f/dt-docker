@@ -54,10 +54,23 @@ services:
       EOF"
     restart: "no"
 
+  mysql-backup:
+    image: dhi.io/mysql:8.4
+    profiles: [backup]
+    entrypoint: ["mysqldump"]
+    command: ["--host=db", "--user=${WORDPRESS_DB_USER}", "--single-transaction",
+              "--no-tablespaces", "--result-file=/backup/${WORDPRESS_DB_NAME}.sql",
+              "${WORDPRESS_DB_NAME}"]
+    environment:
+      MYSQL_PWD: ${WORDPRESS_DB_PASSWORD}
+    volumes:
+      - ./backups/staging/db:/backup
+
   wordpress:
     # image: dhi.io/wordpress:7.1.5-debian-php8.5-fpm
     image: dt-wordpress:7.1.5-debian-php8.5-fpm
     build: ./wordpress
+    pull_policy: never
     container_name: dt-wordpress
     volumes:
       - wordpress-data:/var/www/html
@@ -103,6 +116,19 @@ services:
       RUSTFS_CONSOLE_ENABLE: "true"
       RUSTFS_OBS_LOGGER_LEVEL: error
       RUSTFS_OBS_LOG_DIRECTORY: "/var/log/rustfs/"
+
+  rclone:
+    image: dhi.io/rclone:1
+    profiles: [backup]
+    command: ["sync", "rustfs:", "/data"]
+    environment:
+      RCLONE_CONFIG_RUSTFS_TYPE: s3
+      RCLONE_CONFIG_RUSTFS_PROVIDER: Other
+      RCLONE_CONFIG_RUSTFS_ENDPOINT: http://rustfs:9000
+      RCLONE_CONFIG_RUSTFS_ACCESS_KEY_ID: ${RUSTFS_ACCESS_KEY}
+      RCLONE_CONFIG_RUSTFS_SECRET_ACCESS_KEY: ${RUSTFS_SECRET_KEY}
+    volumes:
+      - ./backups/staging/s3:/data
 
 volumes:
   wordpress-data:

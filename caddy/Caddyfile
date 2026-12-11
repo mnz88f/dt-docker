@@ -1,19 +1,19 @@
 {
 	auto_https disable_certs
-	default_sni localhost
+	default_sni 10.10.10.233
 }
 
-localhost:443 {
-	tls /certs/server.crt /certs/server.key
+10.10.10.233:443 {
+	tls /certs/dt-docker.crt /certs/dt-docker.key
 	reverse_proxy nginx:80
 }
 
-localhost:9000 {
-	tls /certs/server.crt /certs/server.key
+10.10.10.233:9000 {
+	tls /certs/dt-docker.crt /certs/dt-docker.key
 	reverse_proxy rustfs:9000
 }
 
-localhost:9001 {
-	tls /certs/server.crt /certs/server.key
+10.10.10.233:9001 {
+	tls /certs/dt-docker.crt /certs/dt-docker.key
 	reverse_proxy rustfs:9001
 }

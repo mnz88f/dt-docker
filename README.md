@@ -97,3 +97,35 @@ Save the connection and test it. If it worked, great! If not, most often the tri
 ## Activate plugins
 
 If you added plugins by placing them in `wordpress/plugins`, go to `Plugins -> installed Plugins` and activate them.
+
+## Transfering S3 storage bucket from another provider
+
+``` bash
+sudo apt install rclone
+```
+
+Create the folder `~/.config/rclone` and edit the file `~/.config/rclone/rclone.conf`. In this example the previous provider is MinIO:
+
+```
+[minio]
+type = s3
+provider = Minio
+access_key_id = <ACCESS_KEY_FOR_MINIO>
+secret_access_key = <SECRET_KEY_FOR_MINIO>
+endpoint = https://<previous-domain-or-ip>:9000
+region = default
+
+[rustfs]
+type = s3
+provider = Other
+access_key_id = <RUSTFS_ACCESS_KEY>
+secret_access_key = <RUSTFS_SECRET_KEY>
+endpoint = https://<new-domain-or-ip>:9000
+region = default
+```
+
+Then run the following, modifying bucket names as needed:
+```
+rclone sync minio:dt-bucket rustfs:dt-bucket
+```
+
