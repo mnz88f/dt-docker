@@ -140,3 +140,18 @@ The script should be run daily, using cron. To run daily at 4am, edit your cront
 ```
 0 4 * * * /path/to/your/backup.sh
 ```
+
+## Restoring from a Backup
+
+The backups created by the backup script should be of the form:
+``` bash
+backups/db/2026-12-14_095358.tar.gz
+backups/s3/2026-12-14_095358.tar.gz
+```
+
+To restore, run `restore.sh` as root:
+```
+sudo ./restore.sh -db backups/db/2026-12-14_095358.tar.gz -s3 backups/s3/2026-12-14_095358.tar.gz
+```
+
+After a confirmation this should top Wordpress, restore the database as/or s3 storage, and then restart Wordpress.
