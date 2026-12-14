@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
-# backup.sh - back up the WordPress database and, if an rclone service
-# exists in compose.yml, the S3 storage. Run as root from the folder that
-# holds compose.yml (cron can call it by full path).
+# backup.sh - back up the WordPress database and s3 storage (if rclone
+# service exists in compose.yml). Must be run as root so that file owner
+# can be set.
 #
 # Result:
 #   backups/db/2026-12-11_031500.tar.gz
@@ -121,5 +121,5 @@ if s3_enabled; then
 fi
 
 rm -rf "$STAGING_DIR"
-trap - EXIT
+trap - EXIT # Clear trap
 log "backup $TIMESTAMP complete"
