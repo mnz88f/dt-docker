@@ -136,6 +136,8 @@ Two Docker Compose services (`mysql-backup` and `rclone`) have the profile "back
 
 The script keeps up to 14 backups per month (adjusted using KEEP_LAST variable in the script), plus the most recent backup every month (indefinitely). The script is simple and doesn't do anything special regarding a full disk or things that may cause a failure. It prints logs to stdout. Backups are stored in `backups/db` and `backups/s3`.
 
+The script needs to be run as root, because it needs to be able to change ownership of files from the 65532 user used in the container.
+
 The script should be run daily, using cron. To run daily at 4am, edit your crontab using `crontab -e`:
 
 ```
