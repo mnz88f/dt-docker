@@ -93,7 +93,7 @@ Once this is done and you have Disciple Tools open, go back to the admin console
 * Endpoint: https://\<site domain or ip\>:9000
 * Path-style endpoint: true
 
-Save the connection and test it. If it worked, great! If not, most often the tricky part has seemed to be the tls certificates, and making sure Wordpress (php) can send requests to the endpoint without a certificate error. I believe that the endpoint needs to be accessible both the the Wordpress service (for upload, delete, etc), as well as from the client browser (for viewing images), so an internal (ie localhost or docker) hostname can't be used here.
+Save the connection and test it. If it worked, great! If not, most often the tricky part has seemed to be the tls certificates, and making sure Wordpress (php) can send requests to the endpoint without a certificate error. I believe that the endpoint needs to be accessible both from the Wordpress service (for upload, delete, etc), as well as from the client browser (for viewing images), so an internal (ie localhost or docker) hostname can't be used here.
 
 ## Activate plugins
 
