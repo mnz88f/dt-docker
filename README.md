@@ -6,6 +6,7 @@ Docker setup for Disciple Tools using Docker Hardened Images:
 * https://hub.docker.com/hardened-images/catalog/dhi/mysql
 * https://hub.docker.com/hardened-images/catalog/dhi/caddy
 * https://hub.docker.com/hardened-images/catalog/dhi/nginx
+* https://hub.docker.com/hardened-images/catalog/dhi/rclone
 
 In addition to RustFS from DockerHub (https://hub.docker.com/r/rustfs/rustfs)
 
